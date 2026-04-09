@@ -1,0 +1,96 @@
+import type {
+  GraphAnalysisResponse,
+  GraphResponse,
+  PaperDetail,
+  PaperInputRef,
+  PaperResolveResponse,
+  PaperSearchResponse,
+} from "../types";
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "/api";
+
+type GraphAnalysisOptions = {
+  k?: number;
+  minEdgeWeight?: number;
+};
+
+async function request<T>(path: string): Promise<T> {
+  let response: Response;
+
+  try {
+    response = await fetch(`${API_BASE}${path}`);
+  } catch {
+    throw new Error("无法连接到后端服务，请确认开发服务已经启动。");
+  }
+
+  if (!response.ok) {
+    const raw = await response.text();
+    try {
+      const parsed = JSON.parse(raw) as { detail?: string };
+      throw new Error(parsed.detail || raw || "请求失败");
+    } catch {
+      throw new Error(raw || "请求失败");
+    }
+  }
+
+  return response.json() as Promise<T>;
+}
+
+function buildRefQuery(
+  input: PaperInputRef,
+  extra: Record<string, string | number | undefined> = {},
+): string {
+  const params = new URLSearchParams();
+  if (input.paperId) {
+    params.set("paper_id", input.paperId);
+  }
+  if (input.doi) {
+    params.set("doi", input.doi);
+  }
+  if (input.title) {
+    params.set("title", input.title);
+  }
+
+  Object.entries(extra).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== "") {
+      params.set(key, String(value));
+    }
+  });
+
+  const query = params.toString();
+  return query ? `?${query}` : "";
+}
+
+export function searchPapers(query: string): Promise<PaperSearchResponse> {
+  return request<PaperSearchResponse>(`/papers/search?q=${encodeURIComponent(query)}`);
+}
+
+export function resolvePaper(input: PaperInputRef): Promise<PaperResolveResponse> {
+  return request<PaperResolveResponse>(`/papers/resolve${buildRefQuery(input)}`);
+}
+
+export function getPaperDetail(paperId: string): Promise<PaperDetail> {
+  return request<PaperDetail>(`/papers/${encodeURIComponent(paperId)}`);
+}
+
+export function getGraph(paperId: string, nodeLimit: number): Promise<GraphResponse> {
+  return request<GraphResponse>(`/graphs/${encodeURIComponent(paperId)}?k=${nodeLimit}`);
+}
+
+export function getGraphAnalysis(
+  input: PaperInputRef,
+  options: GraphAnalysisOptions = {},
+): Promise<GraphAnalysisResponse> {
+  return request<GraphAnalysisResponse>(
+    `/graph-analysis${buildRefQuery(input, {
+      k: options.k,
+      min_edge_weight: options.minEdgeWeight,
+    })}`,
+  );
+}
+
+export function expandGraph(seedId: string, nodeId: string): Promise<GraphResponse> {
+  return request<GraphResponse>(
+    `/graphs/${encodeURIComponent(seedId)}/expand?node_id=${encodeURIComponent(nodeId)}`,
+  );
+}
