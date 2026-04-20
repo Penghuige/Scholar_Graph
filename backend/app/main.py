@@ -3,9 +3,12 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes import router
 from app.core.config import get_settings
+from app.core.logging import setup_logging
+from app.core.middleware import StructuredLoggingMiddleware
 
 
 settings = get_settings()
+setup_logging()
 
 app = FastAPI(
     title="Scholar Graph API",
@@ -21,6 +24,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.add_middleware(StructuredLoggingMiddleware)
 
 app.include_router(router, prefix="/api")
 
