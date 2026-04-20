@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import logging
+
 import httpx
 from tenacity import (
     retry,
@@ -10,9 +12,7 @@ from tenacity import (
     before_sleep_log,
 )
 
-import structlog
-
-logger = structlog.get_logger("scholar.retry")
+logger = logging.getLogger("scholar.retry")
 
 
 def _is_transient(exc: BaseException) -> bool:
@@ -44,6 +44,6 @@ def make_retry_decorator(
         retry=retry_if_exception(_is_transient),
         stop=stop_after_attempt(max_attempts),
         wait=wait_exponential(multiplier=backoff_base, max=backoff_max) + wait_random(0, 1),
-        before_sleep=before_sleep_log(logger, logging_level=30),  # WARNING level
+        before_sleep=before_sleep_log(logger, 30),  # WARNING level
         reraise=True,
     )
