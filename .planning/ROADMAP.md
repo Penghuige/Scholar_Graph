@@ -10,7 +10,7 @@ Coarse (3-5 phases, 1-3 plans each)
 
 ---
 
-## Phase 1: Reliability & Observability
+## Phase 1: Reliability & Observability ✓
 
 **Goal**: Make the existing system production-ready with structured logging, API retry, and circuit breaker. These are prerequisites for all subsequent feature work.
 
@@ -20,6 +20,8 @@ Coarse (3-5 phases, 1-3 plans each)
 1. Every API request logged with method, path, status, duration_ms, session_id in JSON
 2. Failed arXiv/OpenAlex calls retry up to 3 times with backoff before surfacing error to user
 3. Circuit breaker prevents cascading failures when a provider is down
+
+**Completed**: 2026-04-21 (3/3 plans)
 
 ---
 
@@ -63,4 +65,4 @@ Coarse (3-5 phases, 1-3 plans each)
 
 ---
 
-*Last updated: 2026-04-20*
+*Last updated: 2026-04-21*

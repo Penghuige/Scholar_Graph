@@ -23,6 +23,8 @@
 - ✓ 图谱筛选（节点数/年份/社区/边强度/排序） — existing
 - ✓ 双数据源（arXiv + OpenAlex） — existing
 - ✓ API缓存（内存 + pickle持久化） — existing
+- ✓ 结构化日志 — Validated in Phase 1: INFRA-01
+- ✓ API重试与熔断 — Validated in Phase 1: INFRA-02, INFRA-03
 
 ### Active
 
@@ -35,8 +37,7 @@
 - [ ] 语义搜索增强 — 启用 sentence-transformers（后端已内置但默认关闭），提升匹配精度
 - [ ] 智能推荐 — 基于已浏览/收藏论文，推荐相关新论文
 - [ ] 论文时间线 — 按年份可视化论文分布
-- [ ] API重试与熔断 — 对 arXiv/OpenAlex 调用加入重试、指数退避、熔断机制
-- [ ] 结构化日志 — 添加 request logging，替代当前零日志状态
+- [ ] API重试与熔断 — 对 arXiv/OpenAlex 调用加入重试、指数退避、熔断机制 — Validated in Phase 1
 - [ ] 引文路径查找 — 输入两篇论文，找出最短引用链路
 
 ### Out of Scope
@@ -55,7 +56,7 @@
 - 语义模型已内置（sentence-transformers）但默认关闭（SCHOLAR_SEMANTIC_MODEL_ENABLED=false）
 - arXiv 模式下无引文数据（cited_by_count=0，referenced_works 为空），图谱依赖内容相似度
 - OpenAlex 模式下有完整引文网络
-- 当前无任何日志、无重试、无熔断机制
+- 结构化日志已实现（structlog JSON）、API重试（tenacity）、熔断器已实现
 - 前端 UI 文案为中文
 
 ## Constraints
@@ -93,4 +94,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-04-20 after initialization*
+*Last updated: 2026-04-21 after Phase 1 completion*
