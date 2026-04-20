@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from app.core.circuit_breaker import CircuitBreakerOpenError
 from app.models.schemas import (
     GraphAnalysisResponse,
     GraphResponse,
@@ -23,6 +24,8 @@ async def search_papers(
 ) -> PaperSearchResponse:
     try:
         return await service.search_papers(q)
+    except CircuitBreakerOpenError:
+        raise HTTPException(status_code=503, detail="服务暂时不可用，请稍后重试") from None
     except DATA_PROVIDER_ERRORS as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 
@@ -36,6 +39,8 @@ async def resolve_paper(
 ) -> PaperResolveResponse:
     try:
         return await service.resolve_paper(paper_id=paper_id, doi=doi, title=title)
+    except CircuitBreakerOpenError:
+        raise HTTPException(status_code=503, detail="服务暂时不可用，请稍后重试") from None
     except DATA_PROVIDER_ERRORS as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
     except ValueError as exc:
@@ -51,6 +56,8 @@ async def get_paper(
 ) -> PaperDetail:
     try:
         return await service.get_paper_detail(paper_id)
+    except CircuitBreakerOpenError:
+        raise HTTPException(status_code=503, detail="服务暂时不可用，请稍后重试") from None
     except DATA_PROVIDER_ERRORS as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
     except KeyError as exc:
@@ -74,6 +81,8 @@ async def graph_analysis(
             k=k,
             min_edge_weight=min_edge_weight,
         )
+    except CircuitBreakerOpenError:
+        raise HTTPException(status_code=503, detail="服务暂时不可用，请稍后重试") from None
     except DATA_PROVIDER_ERRORS as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
     except ValueError as exc:
@@ -91,6 +100,8 @@ async def get_graph(
 ) -> GraphResponse:
     try:
         return await service.get_graph(paper_id=paper_id, k=k, min_edge_weight=min_edge_weight)
+    except CircuitBreakerOpenError:
+        raise HTTPException(status_code=503, detail="服务暂时不可用，请稍后重试") from None
     except DATA_PROVIDER_ERRORS as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
     except KeyError as exc:
@@ -112,6 +123,8 @@ async def expand_graph(
             k=k,
             min_edge_weight=min_edge_weight,
         )
+    except CircuitBreakerOpenError:
+        raise HTTPException(status_code=503, detail="服务暂时不可用，请稍后重试") from None
     except DATA_PROVIDER_ERRORS as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
     except KeyError as exc:
