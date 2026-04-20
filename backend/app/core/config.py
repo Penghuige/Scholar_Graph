@@ -37,6 +37,9 @@ class Settings(BaseSettings):
     retry_backoff_base: float = 1.0
     retry_backoff_max: float = 10.0
 
+    circuit_breaker_failure_threshold: int = 5
+    circuit_breaker_cooldown_seconds: float = 30.0
+
     model_config = SettingsConfigDict(env_file=".env", env_prefix="SCHOLAR_")
 
     def model_post_init(self, __context) -> None:
