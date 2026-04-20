@@ -7,6 +7,7 @@ from urllib.parse import quote
 import httpx
 
 from app.core.cache import TTLCache
+from app.core.circuit_breaker import CircuitBreaker, CircuitBreakerOpenError
 from app.core.config import Settings
 from app.core.retry import make_retry_decorator
 from app.models.schemas import Author, PaperCard, PaperDetail, Topic
@@ -30,6 +31,11 @@ class OpenAlexProvider:
             backoff_base=settings.retry_backoff_base,
             backoff_max=settings.retry_backoff_max,
         )
+        self._circuit_breaker = CircuitBreaker(
+            name="openalex",
+            failure_threshold=settings.circuit_breaker_failure_threshold,
+            cooldown_seconds=settings.circuit_breaker_cooldown_seconds,
+        )
 
     async def _request_json(self, url: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
         cache_key = f"{url}:{params}"
@@ -48,7 +54,9 @@ class OpenAlexProvider:
             return response
 
         try:
-            response = await _do_request()
+            response = await self._circuit_breaker.call(_do_request)
+        except CircuitBreakerOpenError:
+            raise
         except httpx.HTTPError as exc:
             raise OpenAlexError(f"OpenAlex request failed for {url}: {exc}") from exc
 
