@@ -33,6 +33,10 @@ class Settings(BaseSettings):
     graph_max_degree: int = 4
     graph_seed_max_degree: int = 8
 
+    retry_max_attempts: int = 3
+    retry_backoff_base: float = 1.0
+    retry_backoff_max: float = 10.0
+
     model_config = SettingsConfigDict(env_file=".env", env_prefix="SCHOLAR_")
 
     def model_post_init(self, __context) -> None:
