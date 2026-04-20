@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import asyncio
+
 import pytest
 import httpx
 
@@ -32,7 +34,8 @@ def test_is_transient_connection_error():
     assert _is_transient(httpx.ConnectError("refused")) is False
 
 
-def test_retry_succeeds_after_transient_failures():
+@pytest.mark.asyncio
+async def test_retry_succeeds_after_transient_failures():
     """Retry decorator succeeds after transient failures resolve."""
     attempts = 0
 
@@ -44,18 +47,17 @@ def test_retry_succeeds_after_transient_failures():
             raise httpx.TimeoutException("timeout")
         return "ok"
 
-    import asyncio
-    result = asyncio.get_event_loop().run_until_complete(flaky_call())
+    result = await flaky_call()
     assert result == "ok"
     assert attempts == 3
 
 
-def test_retry_exhausts_attempts():
+@pytest.mark.asyncio
+async def test_retry_exhausts_attempts():
     """Retry decorator raises after max attempts exhausted."""
     @make_retry_decorator(max_attempts=2, backoff_base=0.01, backoff_max=0.1)
     async def always_fails():
         raise httpx.TimeoutException("timeout")
 
-    import asyncio
     with pytest.raises(httpx.TimeoutException):
-        asyncio.get_event_loop().run_until_complete(always_fails())
+        await always_fails()
