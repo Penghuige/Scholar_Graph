@@ -11,6 +11,7 @@ import httpx
 
 from app.core.cache import TTLCache
 from app.core.config import Settings
+from app.core.retry import make_retry_decorator
 from app.models.schemas import Author, PaperCard, PaperDetail, Topic
 
 
@@ -31,6 +32,11 @@ class ArxivProvider:
             timeout=settings.openalex_timeout_seconds,
             headers={"User-Agent": "ScholarGraph/0.1"},
         )
+        self._retry = make_retry_decorator(
+            max_attempts=settings.retry_max_attempts,
+            backoff_base=settings.retry_backoff_base,
+            backoff_max=settings.retry_backoff_max,
+        )
 
     async def _request_feed(self, params: dict[str, Any]) -> list[dict[str, Any]]:
         cache_key = f"arxiv:{params}"
@@ -38,9 +44,14 @@ class ArxivProvider:
         if cached is not None:
             return cached
 
-        try:
+        @self._retry
+        async def _do_request() -> httpx.Response:
             response = await self._client.get("/query", params=params)
             response.raise_for_status()
+            return response
+
+        try:
+            response = await _do_request()
         except httpx.HTTPError as exc:
             raise ArxivError(f"arXiv request failed: {exc}") from exc
 
