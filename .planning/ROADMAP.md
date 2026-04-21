@@ -25,7 +25,7 @@ Coarse (3-5 phases, 1-3 plans each)
 
 ---
 
-## Phase 2: User Data Foundation
+## Phase 2: User Data Foundation ✓
 
 **Goal**: Add persistence layer (SQLite), anonymous sessions, bookmarks, and search history. This establishes the user data model that later features depend on.
 
@@ -36,6 +36,8 @@ Coarse (3-5 phases, 1-3 plans each)
 2. First frontend visit creates anonymous session (UUID in localStorage → X-Session-Id)
 3. User can bookmark/unbookmark papers and view bookmarked list
 4. Search queries auto-recorded; user can view and re-run history
+
+**Completed**: 2026-04-21 (3/3 plans)
 
 ---
 
