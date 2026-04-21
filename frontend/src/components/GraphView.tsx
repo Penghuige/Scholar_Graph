@@ -8,9 +8,20 @@ type GraphViewProps = {
   selectedPaperId?: string;
   onNodeClick: (nodeId: string) => void;
   onNodeDoubleClick?: (nodeId: string) => void;
+  highlightPath?: string[];
 };
 
-export function GraphView({ nodes, edges, selectedPaperId, onNodeClick, onNodeDoubleClick }: GraphViewProps) {
+export function GraphView({ nodes, edges, selectedPaperId, onNodeClick, onNodeDoubleClick, highlightPath = [] }: GraphViewProps) {
+  const isHighlighted = (nodeId: string) => highlightPath.includes(nodeId);
+  const highlightSet = new Set(highlightPath);
+
+  // Build path edge set for quick lookup
+  const pathEdgeSet = new Set<string>();
+  for (let i = 0; i < highlightPath.length - 1; i++) {
+    pathEdgeSet.add(`${highlightPath[i]}->${highlightPath[i + 1]}`);
+    pathEdgeSet.add(`${highlightPath[i + 1]}->${highlightPath[i]}`); // undirected for viz
+  }
+
   const option = {
     backgroundColor: "transparent",
     animationDurationUpdate: 400,
@@ -57,19 +68,24 @@ export function GraphView({ nodes, edges, selectedPaperId, onNodeClick, onNodeDo
           itemStyle: {
             color: node.isSeed ? "#c95aa5" : node.color,
             opacity: node.isSeed ? 0.96 : 0.78,
-            borderColor: selectedPaperId === node.id ? "#2f3a45" : "rgba(47,58,69,0.08)",
-            borderWidth: selectedPaperId === node.id ? 2 : 1
+            borderColor: isHighlighted(node.id) ? "#2aa9ba" : selectedPaperId === node.id ? "#2f3a45" : "rgba(47,58,69,0.08)",
+            borderWidth: isHighlighted(node.id) ? 3 : selectedPaperId === node.id ? 2 : 1
           }
         })),
-        links: edges.map((edge) => ({
-          source: edge.source,
-          target: edge.target,
-          value: edge.weight,
-          lineStyle: {
-            width: Math.max(0.8, edge.weight * 2.4),
-            opacity: 0.12 + edge.weight * 0.28
-          }
-        }))
+        links: edges.map((edge) => {
+          const edgeKey = `${edge.source}->${edge.target}`;
+          const isPathEdge = pathEdgeSet.has(edgeKey);
+          return {
+            source: edge.source,
+            target: edge.target,
+            value: edge.weight,
+            lineStyle: {
+              width: isPathEdge ? Math.max(1.5, edge.weight * 3) : Math.max(0.8, edge.weight * 2.4),
+              opacity: isPathEdge ? 0.9 : 0.12 + edge.weight * 0.28,
+              color: isPathEdge ? "#2aa9ba" : "rgba(126, 149, 158, 0.25)"
+            }
+          };
+        })
       }
     ]
   };

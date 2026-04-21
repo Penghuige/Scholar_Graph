@@ -37,6 +37,9 @@ export function DemoGraphPage() {
   const [expandingNodeId, setExpandingNodeId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  // Citation path highlight
+  const highlightPath = searchParams.get("highlight_path")?.split(",").filter(Boolean) ?? [];
+
   useEffect(() => {
     if (!hasInputRef) {
       setGraph(null);
@@ -245,6 +248,7 @@ export function DemoGraphPage() {
                 selectedPaperId={selectedPaperId}
                 onNodeClick={(nodeId) => setSelectedPaperId(nodeId)}
                 onNodeDoubleClick={(nodeId) => void handleExpand(nodeId)}
+                highlightPath={highlightPath}
               />
             ) : (
               <div className="cp-empty-graph">
