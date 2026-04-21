@@ -105,6 +105,7 @@ export type GraphFilters = {
   strongOnly: boolean;
   sameCommunityOnly: boolean;
   sortBy: "score" | "year" | "citedByCount";
+  year?: number; // exact year filter from timeline
 };
 
 export interface BookmarkToggleResponse {
@@ -132,4 +133,15 @@ export interface SearchHistoryResponse {
 export interface ClearHistoryResponse {
   session_id: string;
   cleared: boolean;
+}
+
+export interface RecommendationItem {
+  paper: PaperCard;
+  similarity: number; // cosine similarity to bookmark union, 0.0–1.0
+}
+
+export interface RecommendationsResponse {
+  session_id: string;
+  recommendations: RecommendationItem[];
+  bookmark_count: number;
 }

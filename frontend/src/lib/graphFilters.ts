@@ -19,6 +19,9 @@ export function applyGraphFilters(
     if (filters.minYear && node.year && node.year < filters.minYear) {
       return false;
     }
+    if (filters.year !== undefined && node.year !== filters.year) {
+      return false;
+    }
     if (filters.sameCommunityOnly && selectedNode) {
       return node.community === selectedNode.community;
     }

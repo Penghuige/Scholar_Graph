@@ -8,6 +8,7 @@ import type {
   PaperInputRef,
   PaperResolveResponse,
   PaperSearchResponse,
+  RecommendationsResponse,
   SearchHistoryResponse,
 } from "../types";
 import { getSessionId } from "../lib/session";
@@ -160,4 +161,18 @@ export async function fetchCitationPath(
     }
   }
   return response.json() as Promise<CitationPathResult>;
+}
+
+export async function getRecommendations(limit = 10): Promise<RecommendationsResponse> {
+  const response = await fetch(`${API_BASE}/recommendations?limit=${limit}`);
+  if (!response.ok) {
+    const raw = await response.text();
+    try {
+      const parsed = JSON.parse(raw) as { detail?: string };
+      throw new Error(parsed.detail || raw || "请求失败");
+    } catch {
+      throw new Error(raw || "请求失败");
+    }
+  }
+  return response.json() as Promise<RecommendationsResponse>;
 }

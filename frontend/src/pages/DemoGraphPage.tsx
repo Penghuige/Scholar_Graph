@@ -5,6 +5,7 @@ import { expandGraph, getGraphAnalysis } from "../api/client";
 import { GraphView } from "../components/GraphView";
 import { PaperDetailPanel } from "../components/PaperDetail";
 import { PaperList } from "../components/PaperList";
+import TimelineChart from "../components/TimelineChart";
 import { applyGraphFilters } from "../lib/graphFilters";
 import { buildPaperRefQuery, readPaperRef } from "../lib/paperRef";
 import type {
@@ -36,6 +37,8 @@ export function DemoGraphPage() {
   const [loading, setLoading] = useState(false);
   const [expandingNodeId, setExpandingNodeId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [timelineCollapsed, setTimelineCollapsed] = useState(false);
+  const [activeYear, setActiveYear] = useState<number | null>(null);
 
   // Citation path highlight
   const highlightPath = searchParams.get("highlight_path")?.split(",").filter(Boolean) ?? [];
@@ -81,7 +84,7 @@ export function DemoGraphPage() {
   }, [currentRef.doi, currentRef.paperId, currentRef.title, hasInputRef]);
 
   const filteredGraph = graph
-    ? applyGraphFilters(graph, filters, selectedPaperId || graph.resolvedSeed.id)
+    ? applyGraphFilters(graph, { ...filters, year: activeYear ?? undefined }, selectedPaperId || graph.resolvedSeed.id)
     : { nodes: [], edges: [], rankedPapers: [] };
 
   const selectedPaper = pickSelectedPaper(graph, selectedPaperId);
@@ -206,6 +209,45 @@ export function DemoGraphPage() {
       </section>
 
       {error ? <div className="cp-error">{error}</div> : null}
+
+      <section className={`cp-timeline ${timelineCollapsed ? "cp-collapsed" : ""}`}>
+        <button
+          className="cp-timeline-toggle"
+          onClick={() => setTimelineCollapsed((c) => !c)}
+          type="button"
+          aria-expanded={!timelineCollapsed}
+        >
+          <span>论文时间线</span>
+          <span className="cp-toggle-icon">{timelineCollapsed ? "▶" : "▼"}</span>
+        </button>
+        {!timelineCollapsed && (
+          <div className="cp-timeline-body">
+            <TimelineChart
+              nodes={filteredGraph.nodes}
+              activeYear={activeYear}
+              onYearSelect={(year) => setActiveYear(year)}
+            />
+            {activeYear !== null && (
+              <button
+                className="cp-reset-year"
+                onClick={() => setActiveYear(null)}
+                type="button"
+              >
+                显示全部
+              </button>
+            )}
+          </div>
+        )}
+      </section>
+
+      {activeYear !== null && (
+        <div className="cp-year-chip">
+          {activeYear}年
+          <button onClick={() => setActiveYear(null)} type="button" aria-label="清除年份筛选">
+            ×
+          </button>
+        </div>
+      )}
 
       <main className="cp-layout">
         <PaperList
