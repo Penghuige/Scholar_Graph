@@ -1,12 +1,14 @@
 import type {
   BookmarkListResponse,
   BookmarkToggleResponse,
+  ClearHistoryResponse,
   GraphAnalysisResponse,
   GraphResponse,
   PaperDetail,
   PaperInputRef,
   PaperResolveResponse,
   PaperSearchResponse,
+  SearchHistoryResponse,
 } from "../types";
 import { getSessionId } from "../lib/session";
 
@@ -112,4 +114,13 @@ export function listBookmarks(): Promise<BookmarkListResponse> {
 
 export function getBookmarkStatus(paperId: string): Promise<{ paper_id: string; is_bookmarked: boolean }> {
   return request<{ paper_id: string; is_bookmarked: boolean }>(`/bookmarks/${encodeURIComponent(paperId)}/status`);
+}
+
+export function listSearchHistory(limit?: number): Promise<SearchHistoryResponse> {
+  const params = limit ? `?limit=${limit}` : "";
+  return request<SearchHistoryResponse>(`/history${params}`);
+}
+
+export function clearSearchHistory(): Promise<ClearHistoryResponse> {
+  return request<ClearHistoryResponse>("/history", { method: "DELETE" });
 }

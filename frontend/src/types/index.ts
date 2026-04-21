@@ -116,3 +116,20 @@ export interface BookmarkListResponse {
   session_id: string;
   paper_ids: string[];
 }
+
+export interface SearchHistoryEntry {
+  id: number;
+  query: string;
+  result_count: number;
+  created_at: string;
+}
+
+export interface SearchHistoryResponse {
+  session_id: string;
+  history: SearchHistoryEntry[];
+}
+
+export interface ClearHistoryResponse {
+  session_id: string;
+  cleared: boolean;
+}
