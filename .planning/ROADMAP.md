@@ -41,7 +41,7 @@ Coarse (3-5 phases, 1-3 plans each)
 
 ---
 
-## Phase 3: Citation & Comparison
+## Phase 3: Citation & Comparison ✓
 
 **Goal**: Add citation export (BibTeX/APA/MLA), paper comparison view, and citation path finding.
 
@@ -51,6 +51,8 @@ Coarse (3-5 phases, 1-3 plans each)
 1. User can copy/download citation in BibTeX, APA, MLA format
 2. Side-by-side comparison shows abstracts, topic overlap, shared references/authors
 3. Citation path finding works in OpenAlex mode; arXiv mode shows graceful "not available" message
+
+**Completed**: 2026-04-21 (4/4 plans)
 
 ---
 
