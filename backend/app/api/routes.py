@@ -5,15 +5,19 @@ from app.core.middleware import UUID_RE
 from app.models.schemas import (
     BookmarkListResponse,
     BookmarkToggleResponse,
+    ClearHistoryResponse,
     GraphAnalysisResponse,
     GraphResponse,
     PaperDetail,
     PaperResolveResponse,
     PaperSearchResponse,
+    SearchHistoryEntry,
+    SearchHistoryResponse,
 )
 from app.provider.arxiv import ArxivError
 from app.provider.openalex import OpenAlexError
 from app.services.bookmark import BookmarkService, get_bookmark_service
+from app.services.history import SearchHistoryService, get_search_history_service
 from app.services.paper_graph import PaperGraphService, get_paper_graph_service
 
 
@@ -172,3 +176,25 @@ async def bookmark_status(
     session_id = _get_session_id(request)
     is_bookmarked = await service.is_bookmarked(session_id, paper_id)
     return {"paper_id": paper_id, "is_bookmarked": is_bookmarked}
+
+
+@router.get("/history", response_model=SearchHistoryResponse)
+async def list_search_history(
+    request: Request,
+    limit: int = Query(50, ge=1, le=200),
+    service: SearchHistoryService = Depends(get_search_history_service),
+) -> SearchHistoryResponse:
+    session_id = _get_session_id(request)
+    rows = await service.list_history(session_id, limit=limit)
+    entries = [SearchHistoryEntry(**row) for row in rows]
+    return SearchHistoryResponse(session_id=session_id, history=entries)
+
+
+@router.delete("/history", response_model=ClearHistoryResponse)
+async def clear_search_history(
+    request: Request,
+    service: SearchHistoryService = Depends(get_search_history_service),
+) -> ClearHistoryResponse:
+    session_id = _get_session_id(request)
+    await service.clear_history(session_id)
+    return ClearHistoryResponse(session_id=session_id, cleared=True)
