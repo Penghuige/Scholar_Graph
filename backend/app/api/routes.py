@@ -17,6 +17,7 @@ from app.models.schemas import (
 from app.provider.arxiv import ArxivError
 from app.provider.openalex import OpenAlexError
 from app.services.bookmark import BookmarkService, get_bookmark_service
+from app.services.citation_formatter import CitationFormatter
 from app.services.history import SearchHistoryService, get_search_history_service
 from app.services.paper_graph import PaperGraphService, get_paper_graph_service
 
@@ -206,3 +207,21 @@ async def clear_search_history(
     session_id = _get_session_id(request)
     await service.clear_history(session_id)
     return ClearHistoryResponse(session_id=session_id, cleared=True)
+
+
+@router.get("/papers/{paper_id:path}/cite")
+async def get_citation(
+    paper_id: str,
+    format: str = Query("bibtex", regex="^(bibtex|apa|mla)$"),
+    service: PaperGraphService = Depends(get_paper_graph_service),
+) -> dict:
+    """Return a formatted citation for a paper in BibTeX, APA, or MLA style."""
+    try:
+        paper = await service.get_paper_detail(paper_id)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Paper not found")
+
+    formatter = CitationFormatter()
+    fmt_method = getattr(formatter, f"format_{format}")
+    citation = fmt_method(paper)
+    return {"citation": citation, "format": format}
