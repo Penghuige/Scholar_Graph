@@ -1,3 +1,5 @@
+from collections import deque
+
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 from app.core.circuit_breaker import CircuitBreakerOpenError
@@ -5,6 +7,7 @@ from app.core.middleware import UUID_RE
 from app.models.schemas import (
     BookmarkListResponse,
     BookmarkToggleResponse,
+    CitationPathResponse,
     ClearHistoryResponse,
     GraphAnalysisResponse,
     GraphResponse,
@@ -225,3 +228,48 @@ async def get_citation(
     fmt_method = getattr(formatter, f"format_{format}")
     citation = fmt_method(paper)
     return {"citation": citation, "format": format}
+
+
+@router.get("/papers/citation-path", response_model=CitationPathResponse)
+async def get_citation_path(
+    paperA: str = Query(..., description="OpenAlex ID of source paper (e.g. W123456)"),
+    paperB: str = Query(..., description="OpenAlex ID of target paper (e.g. W789012)"),
+    service: PaperGraphService = Depends(get_paper_graph_service),
+) -> CitationPathResponse:
+    # Validate OpenAlex IDs
+    if not paperA.startswith("W") or not paperB.startswith("W"):
+        raise HTTPException(status_code=400, detail="Citation path requires OpenAlex paper IDs")
+    if paperA == paperB:
+        raise HTTPException(status_code=400, detail="Cannot find path from paper to itself")
+
+    # BFS on directed citation graph (A -> B when A references B)
+    visited: set[str] = {paperA}
+    queue = deque([(paperA, [paperA])])
+
+    while queue:
+        current, path = queue.popleft()
+        if len(path) > 10:
+            # max depth cap
+            continue
+
+        # Get paper details for current (referenced_works + related_works edges)
+        try:
+            paper = await service.get_paper_detail(current)
+        except Exception:
+            continue
+
+        # Explore neighbors (both references and related works)
+        neighbors = (paper.referencedWorkIds or []) + (paper.relatedWorkIds or [])
+
+        for neighbor in neighbors:
+            if neighbor == paperB:
+                full_path = path + [neighbor]
+                return CitationPathResponse(
+                    path=[{"id": pid} for pid in full_path],
+                    hops=len(full_path) - 1,
+                )
+            if neighbor not in visited:
+                visited.add(neighbor)
+                queue.append((neighbor, path + [neighbor]))
+
+    return CitationPathResponse(path=[], hops=0)

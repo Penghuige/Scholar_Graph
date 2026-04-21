@@ -129,3 +129,12 @@ class SearchHistoryResponse(BaseModel):
 class ClearHistoryResponse(BaseModel):
     session_id: str
     cleared: bool
+
+
+class CitationPathEntry(BaseModel):
+    id: str
+
+
+class CitationPathResponse(BaseModel):
+    path: list[CitationPathEntry]
+    hops: int
