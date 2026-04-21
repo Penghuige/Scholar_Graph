@@ -1,19 +1,35 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes import router
 from app.core.config import get_settings
+from app.core.database import Database
 from app.core.logging import setup_logging
 from app.core.middleware import SessionMiddleware, StructuredLoggingMiddleware
 
 
-settings = get_settings()
 setup_logging()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    settings = get_settings()
+    db = Database(settings.database_path)
+    await db.connect()
+    app.state.db = db
+    yield
+    await db.close()
+
+
+settings = get_settings()
 
 app = FastAPI(
     title="Scholar Graph API",
     version="0.1.0",
     description="Paper search, ranking, and graph construction API powered by OpenAlex.",
+    lifespan=lifespan,
 )
 
 app.add_middleware(
