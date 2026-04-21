@@ -40,11 +40,15 @@ class Settings(BaseSettings):
     circuit_breaker_failure_threshold: int = 5
     circuit_breaker_cooldown_seconds: float = 30.0
 
+    database_path: Path | None = None
+
     model_config = SettingsConfigDict(env_file=".env", env_prefix="SCHOLAR_")
 
     def model_post_init(self, __context) -> None:
         if self.persistent_cache_dir is None:
             self.persistent_cache_dir = self.project_root / ".cache" / "api-cache"
+        if self.database_path is None:
+            self.database_path = self.project_root / ".data" / "scholar.db"
 
 
 @lru_cache

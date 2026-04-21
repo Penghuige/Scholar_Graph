@@ -4,6 +4,7 @@ __pycache__/
 backend/.mypy_cache/
 backend/.pytest_cache/
 .cache/
+.data/
 .idea/
 frontend/node_modules/
 frontend/dist/
