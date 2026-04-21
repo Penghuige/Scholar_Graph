@@ -112,3 +112,20 @@ class BookmarkToggleResponse(BaseModel):
 class BookmarkListResponse(BaseModel):
     session_id: str
     paper_ids: list[str]
+
+
+class SearchHistoryEntry(BaseModel):
+    id: int
+    query: str
+    result_count: int
+    created_at: str
+
+
+class SearchHistoryResponse(BaseModel):
+    session_id: str
+    history: list[SearchHistoryEntry]
+
+
+class ClearHistoryResponse(BaseModel):
+    session_id: str
+    cleared: bool
