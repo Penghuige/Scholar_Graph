@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { resolvePaper, searchPapers } from "../api/client";
 import { PaperList } from "../components/PaperList";
@@ -107,6 +107,7 @@ export function DemoPaperPage() {
           <div className="demo-header-caption">模拟学者网论文详情页</div>
         </div>
         <div className="demo-header-actions">
+          <Link to="/bookmarks" className="demo-chip" style={{ textDecoration: "none", cursor: "pointer" }}>我的收藏</Link>
           <span className="demo-chip">数据源 arXiv</span>
           <span className="demo-chip">详情页入口</span>
         </div>
