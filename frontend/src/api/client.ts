@@ -6,6 +6,7 @@ import type {
   PaperResolveResponse,
   PaperSearchResponse,
 } from "../types";
+import { getSessionId } from "../lib/session";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "/api";
 
@@ -14,11 +15,13 @@ type GraphAnalysisOptions = {
   minEdgeWeight?: number;
 };
 
-async function request<T>(path: string): Promise<T> {
+async function request<T>(path: string, options?: RequestInit): Promise<T> {
   let response: Response;
+  const headers = new Headers(options?.headers);
+  headers.set("X-Session-Id", getSessionId());
 
   try {
-    response = await fetch(`${API_BASE}${path}`);
+    response = await fetch(`${API_BASE}${path}`, { ...options, headers });
   } catch {
     throw new Error("无法连接到后端服务，请确认开发服务已经启动。");
   }
