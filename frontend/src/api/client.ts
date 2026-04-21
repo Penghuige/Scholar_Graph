@@ -1,4 +1,6 @@
 import type {
+  BookmarkListResponse,
+  BookmarkToggleResponse,
   GraphAnalysisResponse,
   GraphResponse,
   PaperDetail,
@@ -96,4 +98,18 @@ export function expandGraph(seedId: string, nodeId: string): Promise<GraphRespon
   return request<GraphResponse>(
     `/graphs/${encodeURIComponent(seedId)}/expand?node_id=${encodeURIComponent(nodeId)}`,
   );
+}
+
+export function toggleBookmark(paperId: string): Promise<BookmarkToggleResponse> {
+  return request<BookmarkToggleResponse>(`/bookmarks/${encodeURIComponent(paperId)}`, {
+    method: "POST",
+  });
+}
+
+export function listBookmarks(): Promise<BookmarkListResponse> {
+  return request<BookmarkListResponse>("/bookmarks");
+}
+
+export function getBookmarkStatus(paperId: string): Promise<{ paper_id: string; is_bookmarked: boolean }> {
+  return request<{ paper_id: string; is_bookmarked: boolean }>(`/bookmarks/${encodeURIComponent(paperId)}/status`);
 }

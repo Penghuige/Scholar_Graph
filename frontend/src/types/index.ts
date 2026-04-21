@@ -106,3 +106,13 @@ export type GraphFilters = {
   sameCommunityOnly: boolean;
   sortBy: "score" | "year" | "citedByCount";
 };
+
+export interface BookmarkToggleResponse {
+  paper_id: string;
+  is_bookmarked: boolean;
+}
+
+export interface BookmarkListResponse {
+  session_id: string;
+  paper_ids: string[];
+}
