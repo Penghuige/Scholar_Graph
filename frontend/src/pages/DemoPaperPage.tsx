@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { resolvePaper, searchPapers } from "../api/client";
 import { PaperList } from "../components/PaperList";
+import { SearchHistory } from "../components/SearchHistory";
 import { buildPaperRefQuery, deriveGraphRef, parseFreeformPaperInput, readPaperRef } from "../lib/paperRef";
 import type { PaperResolveResponse, SearchCandidate } from "../types";
 
@@ -135,6 +136,14 @@ export function DemoPaperPage() {
           </button>
         </div>
       </section>
+
+      <SearchHistory onReRun={(q) => {
+        setQuery(q);
+        const parsed = parseFreeformPaperInput(q);
+        if (parsed.paperId || parsed.doi || parsed.title) {
+          navigate(`/demo/paper${buildPaperRefQuery(parsed)}`);
+        }
+      }} />
 
       {error ? <div className="cp-error">{error}</div> : null}
 
