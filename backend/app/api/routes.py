@@ -35,10 +35,18 @@ def _get_session_id(request: Request) -> str:
 @router.get("/papers/search", response_model=PaperSearchResponse)
 async def search_papers(
     q: str = Query(..., min_length=2, description="Paper title or keywords"),
+    request: Request = None,
     service: PaperGraphService = Depends(get_paper_graph_service),
+    history_service: SearchHistoryService = Depends(get_search_history_service),
 ) -> PaperSearchResponse:
     try:
-        return await service.search_papers(q)
+        result = await service.search_papers(q)
+        # Auto-record search history
+        session_id = request.headers.get("x-session-id", "")
+        if session_id and UUID_RE.match(session_id):
+            result_count = len(result.similarPapers) + (1 if result.matchedPaper else 0)
+            await history_service.record_search(session_id, q, result_count)
+        return result
     except CircuitBreakerOpenError:
         raise HTTPException(status_code=503, detail="服务暂时不可用，请稍后重试") from None
     except DATA_PROVIDER_ERRORS as exc:
