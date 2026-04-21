@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
-import { copyCitation, resolvePaper, searchPapers } from "../api/client";
+import { copyCitation, fetchCitationPath, resolvePaper, searchPapers } from "../api/client";
+import type { CitationPathResult } from "../api/client";
 import { PaperList } from "../components/PaperList";
 import { Toast, useToast } from "../components/Toast";
 import { buildPaperRefQuery, parseFreeformPaperInput, readPaperRef } from "../lib/paperRef";
@@ -36,6 +37,10 @@ export function ComparePage() {
   const [citationFormat, setCitationFormat] = useState<"bibtex" | "apa" | "mla">("bibtex");
   const [copyLoadingA, setCopyLoadingA] = useState(false);
   const [copyLoadingB, setCopyLoadingB] = useState(false);
+
+  // Citation path state
+  const [pathLoading, setPathLoading] = useState(false);
+  const [citationPathResult, setCitationPathResult] = useState<CitationPathResult | null>(null);
 
   // Read URL params to pre-populate papers
   useEffect(() => {
@@ -151,6 +156,26 @@ export function ComparePage() {
     } finally {
       setCopyLoadingB(false);
     }
+  }
+
+  async function handleFindPath() {
+    if (!paperA?.openAlexId || !paperB?.openAlexId) return;
+    setPathLoading(true);
+    setCitationPathResult(null);
+    try {
+      const result = await fetchCitationPath(paperA.openAlexId, paperB.openAlexId);
+      setCitationPathResult(result);
+    } catch {
+      setCitationPathResult({ path: [], hops: 0 });
+    } finally {
+      setPathLoading(false);
+    }
+  }
+
+  function handleShowInGraph() {
+    if (!citationPathResult?.path.length) return;
+    const pathIds = citationPathResult.path.map((p) => p.id).join(",");
+    navigate(`/demo/graph?highlight_path=${encodeURIComponent(pathIds)}`);
   }
 
   // Shared topics: intersection by name
@@ -357,6 +382,55 @@ export function ComparePage() {
               )}
             </div>
           </div>
+        </section>
+      )}
+
+      {/* Citation Path Section */}
+      {hasBoth && (
+        <section className="compare-path-section">
+          <div className="compare-path-row">
+            {paperA?.openAlexId && paperB?.openAlexId ? (
+              <button
+                className="path-btn"
+                onClick={handleFindPath}
+                disabled={pathLoading}
+                type="button"
+              >
+                {pathLoading ? "查找中..." : "查找引用路径"}
+              </button>
+            ) : (
+              <button
+                className="path-btn"
+                disabled
+                title="引用路径需要 OpenAlex 数据源"
+                type="button"
+              >
+                查找引用路径
+              </button>
+            )}
+          </div>
+
+          {citationPathResult !== null && (
+            <div className="compare-path-result">
+              {citationPathResult.path.length > 0 ? (
+                <>
+                  <p className="path-chain">
+                    {citationPathResult.path.map((p) => p.id).join(" → ")}
+                  </p>
+                  <p className="path-info">({citationPathResult.hops} 跳)</p>
+                  <button
+                    className="path-show-btn"
+                    onClick={handleShowInGraph}
+                    type="button"
+                  >
+                    在图谱中显示
+                  </button>
+                </>
+              ) : (
+                <p className="path-no-result">未找到引用路径</p>
+              )}
+            </div>
+          )}
         </section>
       )}
 

@@ -137,3 +137,27 @@ export async function copyCitation(
   }
   return response.json() as Promise<{ citation: string; format: string }>;
 }
+
+export type CitationPathResult = {
+  path: Array<{ id: string }>;
+  hops: number;
+};
+
+export async function fetchCitationPath(
+  paperA: string,
+  paperB: string,
+): Promise<CitationPathResult> {
+  const response = await fetch(
+    `${API_BASE}/papers/citation-path?paperA=${encodeURIComponent(paperA)}&paperB=${encodeURIComponent(paperB)}`,
+  );
+  if (!response.ok) {
+    const raw = await response.text();
+    try {
+      const parsed = JSON.parse(raw) as { detail?: string };
+      throw new Error(parsed.detail || raw || "查找引用路径失败");
+    } catch {
+      throw new Error(raw || "查找引用路径失败");
+    }
+  }
+  return response.json() as Promise<CitationPathResult>;
+}
