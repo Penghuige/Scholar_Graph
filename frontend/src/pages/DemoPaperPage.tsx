@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
-import { resolvePaper, searchPapers } from "../api/client";
+import { copyCitation, resolvePaper, searchPapers } from "../api/client";
 import { PaperList } from "../components/PaperList";
 import { SearchHistory } from "../components/SearchHistory";
+import { Toast, useToast } from "../components/Toast";
 import { buildPaperRefQuery, deriveGraphRef, parseFreeformPaperInput, readPaperRef } from "../lib/paperRef";
 import type { PaperResolveResponse, SearchCandidate } from "../types";
 
@@ -18,6 +19,9 @@ export function DemoPaperPage() {
   const [fallbackCandidates, setFallbackCandidates] = useState<SearchCandidate[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [citationFormat, setCitationFormat] = useState<"bibtex" | "apa" | "mla">("bibtex");
+  const [copyLoading, setCopyLoading] = useState(false);
+  const { toastMessage, showToast, dismissToast } = useToast();
 
   useEffect(() => {
     setQuery(currentRef.title || currentRef.paperId || currentRef.doi || "");
@@ -98,6 +102,20 @@ export function DemoPaperPage() {
 
   function openGraphPage() {
     navigate(`/demo/graph${buildPaperRefQuery(graphRef)}`);
+  }
+
+  async function handleCopyCitation() {
+    if (!resolvedPaper) return;
+    setCopyLoading(true);
+    try {
+      const result = await copyCitation(resolvedPaper.id, citationFormat);
+      await navigator.clipboard.writeText(result.citation);
+      showToast("已复制到剪贴板");
+    } catch {
+      showToast("复制引用失败，请重试");
+    } finally {
+      setCopyLoading(false);
+    }
   }
 
   return (
@@ -222,6 +240,25 @@ export function DemoPaperPage() {
                     打开 arXiv 页面
                   </button>
                 ) : null}
+                <div className="paper-action-row">
+                  <button
+                    className="citation-btn"
+                    disabled={copyLoading}
+                    onClick={handleCopyCitation}
+                    type="button"
+                  >
+                    复制引用 ▾
+                  </button>
+                  <select
+                    className="citation-format-select"
+                    value={citationFormat}
+                    onChange={(e) => setCitationFormat(e.target.value as "bibtex" | "apa" | "mla")}
+                  >
+                    <option value="bibtex">BibTeX</option>
+                    <option value="apa">APA</option>
+                    <option value="mla">MLA</option>
+                  </select>
+                </div>
               </div>
             </article>
           ) : (
@@ -244,6 +281,7 @@ export function DemoPaperPage() {
           }
         />
       </main>
+      {toastMessage && <Toast message={toastMessage} onDismiss={dismissToast} />}
     </div>
   );
 }

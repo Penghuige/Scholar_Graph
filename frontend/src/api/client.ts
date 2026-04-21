@@ -124,3 +124,16 @@ export function listSearchHistory(limit?: number): Promise<SearchHistoryResponse
 export function clearSearchHistory(): Promise<ClearHistoryResponse> {
   return request<ClearHistoryResponse>("/history", { method: "DELETE" });
 }
+
+export async function copyCitation(
+  paperId: string,
+  format: "bibtex" | "apa" | "mla" = "bibtex",
+): Promise<{ citation: string; format: string }> {
+  const response = await fetch(
+    `${API_BASE}/papers/${encodeURIComponent(paperId)}/cite?format=${format}`,
+  );
+  if (!response.ok) {
+    throw new Error("获取引用格式失败");
+  }
+  return response.json() as Promise<{ citation: string; format: string }>;
+}
