@@ -102,3 +102,13 @@ class GraphAnalysisResponse(GraphResponse):
     inputRef: PaperInputRef
     resolvedBy: str
     resolvedSeed: PaperDetail
+
+
+class BookmarkToggleResponse(BaseModel):
+    paper_id: str
+    is_bookmarked: bool
+
+
+class BookmarkListResponse(BaseModel):
+    session_id: str
+    paper_ids: list[str]
