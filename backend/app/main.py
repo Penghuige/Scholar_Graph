@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.routes import router
 from app.core.config import get_settings
 from app.core.logging import setup_logging
-from app.core.middleware import StructuredLoggingMiddleware
+from app.core.middleware import SessionMiddleware, StructuredLoggingMiddleware
 
 
 settings = get_settings()
@@ -26,6 +26,7 @@ app.add_middleware(
 )
 
 app.add_middleware(StructuredLoggingMiddleware)
+app.add_middleware(SessionMiddleware)
 
 app.include_router(router, prefix="/api")
 
