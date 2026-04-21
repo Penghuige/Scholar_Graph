@@ -1,7 +1,10 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 from app.core.circuit_breaker import CircuitBreakerOpenError
+from app.core.middleware import UUID_RE
 from app.models.schemas import (
+    BookmarkListResponse,
+    BookmarkToggleResponse,
     GraphAnalysisResponse,
     GraphResponse,
     PaperDetail,
@@ -10,11 +13,19 @@ from app.models.schemas import (
 )
 from app.provider.arxiv import ArxivError
 from app.provider.openalex import OpenAlexError
+from app.services.bookmark import BookmarkService, get_bookmark_service
 from app.services.paper_graph import PaperGraphService, get_paper_graph_service
 
 
 router = APIRouter()
 DATA_PROVIDER_ERRORS = (OpenAlexError, ArxivError)
+
+
+def _get_session_id(request: Request) -> str:
+    session_id = request.headers.get("x-session-id", "")
+    if not session_id or not UUID_RE.match(session_id):
+        raise HTTPException(status_code=400, detail="有效的 X-Session-Id 请求头是必需的")
+    return session_id
 
 
 @router.get("/papers/search", response_model=PaperSearchResponse)
@@ -129,3 +140,35 @@ async def expand_graph(
         raise HTTPException(status_code=502, detail=str(exc)) from exc
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.post("/bookmarks/{paper_id:path}", response_model=BookmarkToggleResponse)
+async def toggle_bookmark(
+    paper_id: str,
+    request: Request,
+    service: BookmarkService = Depends(get_bookmark_service),
+) -> BookmarkToggleResponse:
+    session_id = _get_session_id(request)
+    is_bookmarked = await service.toggle_bookmark(session_id, paper_id)
+    return BookmarkToggleResponse(paper_id=paper_id, is_bookmarked=is_bookmarked)
+
+
+@router.get("/bookmarks", response_model=BookmarkListResponse)
+async def list_bookmarks(
+    request: Request,
+    service: BookmarkService = Depends(get_bookmark_service),
+) -> BookmarkListResponse:
+    session_id = _get_session_id(request)
+    paper_ids = await service.list_bookmarks(session_id)
+    return BookmarkListResponse(session_id=session_id, paper_ids=paper_ids)
+
+
+@router.get("/bookmarks/{paper_id:path}/status")
+async def bookmark_status(
+    paper_id: str,
+    request: Request,
+    service: BookmarkService = Depends(get_bookmark_service),
+) -> dict:
+    session_id = _get_session_id(request)
+    is_bookmarked = await service.is_bookmarked(session_id, paper_id)
+    return {"paper_id": paper_id, "is_bookmarked": is_bookmarked}
