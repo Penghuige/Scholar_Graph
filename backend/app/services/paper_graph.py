@@ -4,6 +4,7 @@ from functools import lru_cache
 
 from app.core.cache import TTLCache
 from app.core.config import get_settings
+from app.core.database import Database
 from app.models.schemas import (
     GraphAnalysisResponse,
     GraphResponse,
@@ -14,6 +15,7 @@ from app.models.schemas import (
     SearchCandidate,
 )
 from app.provider.factory import build_paper_provider
+from app.services.bookmark import BookmarkService
 from app.services.graph import GraphService
 from app.services.ranking import RankingService
 from app.services.recall import RecallService
@@ -29,14 +31,16 @@ class PaperGraphService:
             persist_dir=settings.persistent_cache_dir if settings.persistent_cache_enabled else None,
         )
         provider = build_paper_provider(settings=settings, cache=cache)
+        db = get_database()
         semantic_scorer = SemanticScorer(
             settings.semantic_model_name,
-            enabled=settings.semantic_model_enabled,
+            enabled=True,
         )
 
         self.settings = settings
         self.cache = cache
         self.provider = provider
+        self._bookmark_service = BookmarkService(db)
         self.recall_service = RecallService(provider)
         self.ranking_service = RankingService(provider, semantic_scorer)
         self.graph_service = GraphService(provider, settings)
@@ -246,6 +250,13 @@ class PaperGraphService:
 
     def _normalize_doi(self, value: str | None) -> str:
         return (value or "").strip().lower().removeprefix("https://doi.org/").removeprefix("http://doi.org/")
+
+    async def get_recommendations(self, session_id: str, limit: int = 10):
+        """Get paper recommendations based on bookmarked papers."""
+        from app.services.recommendations import RecommendationsService
+
+        svc = RecommendationsService(self)
+        return await svc.get_recommendations(session_id, limit)
 
 
 @lru_cache

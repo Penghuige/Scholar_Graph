@@ -14,6 +14,7 @@ from app.models.schemas import (
     PaperDetail,
     PaperResolveResponse,
     PaperSearchResponse,
+    RecommendationsResponse,
     SearchHistoryEntry,
     SearchHistoryResponse,
 )
@@ -273,3 +274,13 @@ async def get_citation_path(
                 queue.append((neighbor, path + [neighbor]))
 
     return CitationPathResponse(path=[], hops=0)
+
+
+@router.get("/recommendations", response_model=RecommendationsResponse)
+async def get_recommendations(
+    limit: int = Query(10, ge=1, le=30),
+    request: Request = None,
+    service: PaperGraphService = Depends(get_paper_graph_service),
+) -> RecommendationsResponse:
+    session_id = _get_session_id(request)
+    return await service.get_recommendations(session_id, limit)

@@ -138,3 +138,18 @@ class CitationPathEntry(BaseModel):
 class CitationPathResponse(BaseModel):
     path: list[CitationPathEntry]
     hops: int
+
+
+class RecommendationItem(BaseModel):
+    """A recommended paper with its similarity score to the bookmark union."""
+    paper: PaperCard
+    similarity: float  # cosine similarity to bookmark union, 0.0–1.0
+
+    model_config = {"from_attributes": True}
+
+
+class RecommendationsResponse(BaseModel):
+    """Response for the recommendations endpoint."""
+    session_id: str
+    recommendations: list[RecommendationItem]
+    bookmark_count: int  # how many bookmarks were used as the signal

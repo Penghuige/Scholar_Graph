@@ -26,7 +26,7 @@ def cosine_from_tokens(seed_tokens: list[str], candidate_tokens: list[str]) -> f
 
 
 class SemanticScorer:
-    def __init__(self, model_name: str, enabled: bool = False) -> None:
+    def __init__(self, model_name: str, enabled: bool = True) -> None:
         self.model_name = model_name
         self.enabled = enabled
         self._model = None
@@ -40,12 +40,15 @@ class SemanticScorer:
         if not self.enabled:
             self._model = None
             return
+        print(f"[semantic] Loading model {self.model_name}...")
         try:
             from sentence_transformers import SentenceTransformer
 
             self._model = SentenceTransformer(self.model_name)
+            print(f"[semantic] Model ready.")
         except Exception:
             self._model = None
+            print(f"[semantic] Model unavailable, using TF cosine fallback.")
 
     def score(self, seed_text: str, candidate_text: str) -> float:
         cache_key = (seed_text or "", candidate_text or "")

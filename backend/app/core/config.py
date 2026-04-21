@@ -17,7 +17,6 @@ class Settings(BaseSettings):
     arxiv_title_query_limit: int = 8
     arxiv_title_search_min_results: int = 6
     semantic_model_name: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
-    semantic_model_enabled: bool = False
     persistent_cache_enabled: bool = True
     persistent_cache_dir: Path | None = None
     cors_origins: list[str] = Field(
