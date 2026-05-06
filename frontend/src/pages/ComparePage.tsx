@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { copyCitation, fetchCitationPath, resolvePaper, searchPapers } from "../api/client";
@@ -42,29 +42,54 @@ export function ComparePage() {
   const [pathLoading, setPathLoading] = useState(false);
   const [citationPathResult, setCitationPathResult] = useState<CitationPathResult | null>(null);
 
-  // Read URL params to pre-populate papers
+  // Read URL params to pre-populate papers — only depends on searchParams, not paperA/paperB
   useEffect(() => {
+    let cancelled = false;
     const paperAId = searchParams.get("paperA");
     const paperBId = searchParams.get("paperB");
-    if (paperAId && !paperA) {
-      resolvePaper({ paperId: paperAId })
-        .then((r) => setPaperA(r.resolvedPaper))
-        .catch(() => {});
-    }
-    if (paperBId && !paperB) {
-      resolvePaper({ paperId: paperBId })
-        .then((r) => setPaperB(r.resolvedPaper))
-        .catch(() => {});
-    }
-  }, [searchParams, paperA, paperB]);
 
-  // Derive URL params when papers change (for pre-population of other pages)
+    async function loadPapers() {
+      if (paperAId) {
+        setLoadingA(true);
+        try {
+          const r = await resolvePaper({ paperId: paperAId });
+          if (!cancelled && r.resolvedPaper) {
+            setPaperA(r.resolvedPaper);
+          }
+        } catch {
+          // silently fail — user sees empty panel A
+        } finally {
+          if (!cancelled) setLoadingA(false);
+        }
+      }
+      if (paperBId) {
+        setLoadingB(true);
+        try {
+          const r = await resolvePaper({ paperId: paperBId });
+          if (!cancelled && r.resolvedPaper) {
+            setPaperB(r.resolvedPaper);
+          }
+        } catch {
+          // silently fail
+        } finally {
+          if (!cancelled) setLoadingB(false);
+        }
+      }
+    }
+
+    loadPapers();
+    return () => { cancelled = true; };
+  }, [searchParams]);
+
+  // Derive URL params when papers change — only after initial load is complete
+  // to avoid overwriting the original navigation URL while loading is in progress
   useEffect(() => {
+    if (loadingA || loadingB) return;
     const ref = buildComparisonRefQuery(paperA, paperB);
     if (ref) {
       navigate(ref, { replace: true });
     }
-  }, [paperA, paperB, navigate]);
+  }, [paperA, paperB, loadingA, loadingB, navigate]);
 
   async function handleSearchA() {
     const parsed = parseFreeformPaperInput(queryA);
@@ -368,8 +393,8 @@ export function ComparePage() {
             </div>
             <div className="compare-summary-item">
               <span className="compare-summary-label">共同引用</span>
-              {isArXivMode ? (
-                <span className="compare-summary-unavailable">引用数据不可用</span>
+              {sharedRefs.length === 0 ? (
+                <span className="compare-summary-unavailable">暂无共同引用</span>
               ) : (
                 <>
                   <span className="compare-summary-count">共同 {sharedRefs.length} 篇</span>

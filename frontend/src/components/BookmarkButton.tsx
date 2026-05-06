@@ -37,6 +37,7 @@ export function BookmarkButton({ paperId }: BookmarkButtonProps) {
         cursor: loading ? "wait" : "pointer",
         fontSize: "1.2rem",
         padding: "4px",
+        color: isBookmarked ? "#2aa9ba" : "#9aa5b1",
       }}
     >
       {isBookmarked ? "★" : "☆"}

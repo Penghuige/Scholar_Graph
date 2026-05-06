@@ -27,7 +27,7 @@ class Settings(BaseSettings):
         ]
     )
     cors_origin_regex: str = r"^https?://(localhost|127\.0\.0\.1|0\.0\.0\.0|192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3})(:\d+)?$"
-    cache_ttl_seconds: int = 60 * 30
+    cache_ttl_seconds: int = 60 * 60 * 24
     graph_max_edges: int = 72
     graph_max_degree: int = 4
     graph_seed_max_degree: int = 8

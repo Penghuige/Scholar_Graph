@@ -22,18 +22,13 @@ export default function TimelineChart({ nodes, activeYear, onYearSelect }: Timel
     .map(Number)
     .sort((a, b) => a - b);
 
-  if (years.length === 0) {
-    return <div className="cp-timeline-empty">当前图谱暂无年份数据。</div>;
+  // Initialize chart once; always call this before any early returns
+  if (chartRef.current && !chartInstance.current) {
+    chartInstance.current = echarts.init(chartRef.current, undefined, { renderer: "canvas" });
   }
 
-  const data = years.map((year) => ({ value: yearCounts[year], name: year }));
-
   useEffect(() => {
-    if (!chartRef.current) return;
-
-    if (!chartInstance.current) {
-      chartInstance.current = echarts.init(chartRef.current, undefined, { renderer: "canvas" });
-    }
+    if (!chartInstance.current) return;
 
     const option: echarts.EChartsOption = {
       tooltip: {
@@ -63,10 +58,10 @@ export default function TimelineChart({ nodes, activeYear, onYearSelect }: Timel
       series: [
         {
           type: "bar",
-          data: data.map((d) => ({
-            value: d.value,
+          data: years.map((year) => ({
+            value: yearCounts[year],
             itemStyle: {
-              color: activeYear === d.name ? "#c95aa5" : "#2aa9ba",
+              color: activeYear === year ? "#c95aa5" : "#2aa9ba",
               borderRadius: [4, 4, 0, 0],
             },
           })),
@@ -74,17 +69,6 @@ export default function TimelineChart({ nodes, activeYear, onYearSelect }: Timel
           emphasis: { itemStyle: { color: "#c95aa5" } },
         },
       ],
-      onEvents: {
-        click: (params: unknown) => {
-          const p = params as { name: string | number };
-          const year = Number(p.name);
-          if (activeYear === year) {
-            onYearSelect(null);
-          } else {
-            onYearSelect(year);
-          }
-        },
-      },
     };
 
     chartInstance.current.setOption(option, true);
@@ -92,28 +76,32 @@ export default function TimelineChart({ nodes, activeYear, onYearSelect }: Timel
     const handleResize = () => chartInstance.current?.resize();
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
-  }, [years, data, activeYear, onYearSelect]);
+  }, [years, activeYear, yearCounts]);
 
   useEffect(() => {
     if (!chartInstance.current) return;
     chartInstance.current.setOption({
       series: [
         {
-          data: data.map((d) => ({
-            value: d.value,
+          data: years.map((year) => ({
+            value: yearCounts[year],
             itemStyle: {
-              color: activeYear === d.name ? "#c95aa5" : "#2aa9ba",
+              color: activeYear === year ? "#c95aa5" : "#2aa9ba",
               borderRadius: [4, 4, 0, 0],
             },
           })),
         },
       ],
     });
-  }, [activeYear, data]);
+  }, [activeYear, years, yearCounts]);
 
   return (
     <div className="cp-timeline-chart">
-      <div ref={chartRef} style={{ width: "100%", height: 120 }} />
+      {years.length === 0 ? (
+        <div className="cp-timeline-empty">当前图谱暂无年份数据。</div>
+      ) : (
+        <div ref={chartRef} style={{ width: "100%", height: 120 }} />
+      )}
     </div>
   );
 }

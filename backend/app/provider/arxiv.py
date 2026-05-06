@@ -247,7 +247,10 @@ class ArxivProvider:
         return joined
 
     def _parse_feed(self, xml_text: str) -> list[dict[str, Any]]:
-        root = ET.fromstring(xml_text)
+        try:
+            root = ET.fromstring(xml_text)
+        except ET.ParseError as exc:
+            raise ArxivError(f"arXiv returned invalid XML: {exc}") from exc
         entries: list[dict[str, Any]] = []
         for entry in root.findall("atom:entry", ATOM_NS):
             entry_id = self._text(entry.find("atom:id", ATOM_NS))

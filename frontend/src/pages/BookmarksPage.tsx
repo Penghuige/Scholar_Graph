@@ -37,7 +37,24 @@ export function BookmarksPage() {
     }
   }
 
-  if (loading) return <div className="demo-page"><div className="demo-empty-card">加载中...</div></div>;
+  if (loading) {
+    return (
+      <div className="demo-page">
+        <header className="demo-header">
+          <div>
+            <div className="demo-brand">ScholarNet Demo</div>
+            <div className="demo-header-caption">我的收藏</div>
+          </div>
+        </header>
+        <div style={{ display: "grid", placeItems: "center", minHeight: "40vh" }}>
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "16px" }}>
+            <div className="bp-loading-ring" />
+            <span style={{ color: "#6d7c8d", fontSize: "0.9rem" }}>正在加载收藏论文...</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
   if (error) return <div className="demo-page"><div className="cp-error">{error}</div></div>;
 
   const selectedPaper = selectedId ? papers.find((p) => p.id === selectedId) ?? null : null;
@@ -60,7 +77,7 @@ export function BookmarksPage() {
           <PaperList
             title="我的收藏"
             papers={papers}
-            selectedPaperId={selectedId}
+            selectedPaperId={selectedId ?? undefined}
             onSelectPaper={setSelectedId}
             emptyMessage="暂无收藏论文"
           />

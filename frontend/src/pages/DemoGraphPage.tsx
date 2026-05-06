@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { expandGraph, getGraphAnalysis } from "../api/client";
+import { BookmarkButton } from "../components/BookmarkButton";
 import { GraphView } from "../components/GraphView";
 import { PaperDetailPanel } from "../components/PaperDetail";
 import { PaperList } from "../components/PaperList";
@@ -106,6 +107,11 @@ export function DemoGraphPage() {
     } finally {
       setExpandingNodeId(null);
     }
+  }
+
+  function handleComparePaper(targetId: string) {
+    if (!graph) return;
+    navigate(`/demo/compare?paperA=${encodeURIComponent(graph.resolvedSeed.id)}&paperB=${encodeURIComponent(targetId)}`);
   }
 
   return (
@@ -255,6 +261,7 @@ export function DemoGraphPage() {
           papers={filteredGraph.rankedPapers}
           selectedPaperId={selectedPaperId}
           onSelectPaper={(paperId) => setSelectedPaperId(paperId)}
+          onComparePaper={handleComparePaper}
           emptyMessage={
             hasInputRef
               ? "当前没有可展示的相关论文。可以切换年份或节点数后再看。"
@@ -308,6 +315,11 @@ export function DemoGraphPage() {
           paper={selectedPaper}
           onOpenSource={(url) => window.open(url, "_blank", "noopener,noreferrer")}
           emptyMessage="先在左侧列表或中间图谱中选择一篇论文，右侧会展示该节点的基本信息和推荐说明。"
+          showBookmark={true}
+          onCompare={selectedPaper && graph ? (paperId) => {
+            navigate(`/demo/compare?paperA=${encodeURIComponent(graph.resolvedSeed.id)}&paperB=${encodeURIComponent(paperId)}`);
+          } : undefined}
+          onBuildGraph={(paperId) => navigate(`/demo/graph?paper_id=${encodeURIComponent(paperId)}`)}
         />
       </main>
     </div>

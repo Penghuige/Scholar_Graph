@@ -77,6 +77,24 @@ async def resolve_paper(
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
+@router.get("/papers/{paper_id:path}/cite")
+async def get_citation(
+    paper_id: str,
+    format: str = Query("bibtex", regex="^(bibtex|apa|mla)$"),
+    service: PaperGraphService = Depends(get_paper_graph_service),
+) -> dict:
+    """Return a formatted citation for a paper in BibTeX, APA, or MLA style."""
+    try:
+        paper = await service.get_paper_detail(paper_id)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Paper not found")
+
+    formatter = CitationFormatter()
+    fmt_method = getattr(formatter, f"format_{format}")
+    citation = fmt_method(paper)
+    return {"citation": citation, "format": format}
+
+
 @router.get("/papers/{paper_id:path}", response_model=PaperDetail)
 async def get_paper(
     paper_id: str,
@@ -119,23 +137,6 @@ async def graph_analysis(
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
-@router.get("/graphs/{paper_id:path}", response_model=GraphResponse)
-async def get_graph(
-    paper_id: str,
-    k: int = Query(40, ge=10, le=80),
-    min_edge_weight: float = Query(0.25, ge=0.0, le=1.0),
-    service: PaperGraphService = Depends(get_paper_graph_service),
-) -> GraphResponse:
-    try:
-        return await service.get_graph(paper_id=paper_id, k=k, min_edge_weight=min_edge_weight)
-    except CircuitBreakerOpenError:
-        raise HTTPException(status_code=503, detail="服务暂时不可用，请稍后重试") from None
-    except DATA_PROVIDER_ERRORS as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
-    except KeyError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
-
-
 @router.get("/graphs/{paper_id:path}/expand", response_model=GraphResponse)
 async def expand_graph(
     paper_id: str,
@@ -157,6 +158,26 @@ async def expand_graph(
         raise HTTPException(status_code=502, detail=str(exc)) from exc
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.get("/graphs/{paper_id:path}", response_model=GraphResponse)
+async def get_graph(
+    paper_id: str,
+    k: int = Query(40, ge=10, le=80),
+    min_edge_weight: float = Query(0.25, ge=0.0, le=1.0),
+    service: PaperGraphService = Depends(get_paper_graph_service),
+) -> GraphResponse:
+    try:
+        return await service.get_graph(paper_id=paper_id, k=k, min_edge_weight=min_edge_weight)
+    except CircuitBreakerOpenError:
+        raise HTTPException(status_code=503, detail="服务暂时不可用，请稍后重试") from None
+    except DATA_PROVIDER_ERRORS as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+
 
 
 @router.post("/bookmarks/{paper_id:path}", response_model=BookmarkToggleResponse)
@@ -211,24 +232,6 @@ async def clear_search_history(
     session_id = _get_session_id(request)
     await service.clear_history(session_id)
     return ClearHistoryResponse(session_id=session_id, cleared=True)
-
-
-@router.get("/papers/{paper_id:path}/cite")
-async def get_citation(
-    paper_id: str,
-    format: str = Query("bibtex", regex="^(bibtex|apa|mla)$"),
-    service: PaperGraphService = Depends(get_paper_graph_service),
-) -> dict:
-    """Return a formatted citation for a paper in BibTeX, APA, or MLA style."""
-    try:
-        paper = await service.get_paper_detail(paper_id)
-    except KeyError:
-        raise HTTPException(status_code=404, detail="Paper not found")
-
-    formatter = CitationFormatter()
-    fmt_method = getattr(formatter, f"format_{format}")
-    citation = fmt_method(paper)
-    return {"citation": citation, "format": format}
 
 
 @router.get("/papers/citation-path", response_model=CitationPathResponse)

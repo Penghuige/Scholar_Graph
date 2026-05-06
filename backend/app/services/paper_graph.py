@@ -4,7 +4,7 @@ from functools import lru_cache
 
 from app.core.cache import TTLCache
 from app.core.config import get_settings
-from app.core.database import Database
+from app.core.database import Database, get_database
 from app.models.schemas import (
     GraphAnalysisResponse,
     GraphResponse,

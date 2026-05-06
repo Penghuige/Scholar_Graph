@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { copyCitation, resolvePaper, searchPapers } from "../api/client";
+import { BookmarkButton } from "../components/BookmarkButton";
 import { PaperList } from "../components/PaperList";
 import { SearchHistory } from "../components/SearchHistory";
 import { Toast, useToast } from "../components/Toast";
@@ -88,6 +89,39 @@ export function DemoPaperPage() {
   const graphRef = deriveGraphRef(resolvedPaper, currentRef);
   const candidatePapers = dedupeCandidates(resolveResult?.similarCandidates ?? [], fallbackCandidates);
 
+  // Fallback: when resolved by paper_id (no title in URL), similarCandidates is empty.
+  // Use the resolved paper's title to search for similar candidates.
+  useEffect(() => {
+    if (!resolvedPaper) return;
+    if ((resolveResult?.similarCandidates ?? []).length > 0) return;
+    const title = resolvedPaper.title;
+    if (!title) return;
+
+    let cancelled = false;
+    setError(null);
+    setFallbackCandidates([]);
+
+    searchPapers(title)
+      .then((searchResult) => {
+        if (cancelled) return;
+        const candidates = [
+          ...(searchResult.matchedPaper ? [searchResult.matchedPaper] : []),
+          ...searchResult.similarPapers,
+        ];
+        if (cancelled) return;
+        if (candidates.length > 0) {
+          setFallbackCandidates(candidates);
+        }
+      })
+      .catch(() => {
+        // Silent fallback failure — candidates stay empty
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [resolvedPaper, resolveResult?.similarCandidates]);
+
   function handleSearch() {
     const parsed = parseFreeformPaperInput(query);
     if (!parsed.paperId && !parsed.doi && !parsed.title) {
@@ -102,6 +136,11 @@ export function DemoPaperPage() {
 
   function openGraphPage() {
     navigate(`/demo/graph${buildPaperRefQuery(graphRef)}`);
+  }
+
+  function handleCompareCandidate(candidateId: string) {
+    if (!resolvedPaper) return;
+    navigate(`/demo/compare?paperA=${encodeURIComponent(resolvedPaper.id)}&paperB=${encodeURIComponent(candidateId)}`);
   }
 
   async function handleCopyCitation() {
@@ -153,15 +192,14 @@ export function DemoPaperPage() {
             {loading ? "识别中..." : "识别论文"}
           </button>
         </div>
+        <SearchHistory onReRun={(q) => {
+          setQuery(q);
+          const parsed = parseFreeformPaperInput(q);
+          if (parsed.paperId || parsed.doi || parsed.title) {
+            navigate(`/demo/paper${buildPaperRefQuery(parsed)}`);
+          }
+        }} />
       </section>
-
-      <SearchHistory onReRun={(q) => {
-        setQuery(q);
-        const parsed = parseFreeformPaperInput(q);
-        if (parsed.paperId || parsed.doi || parsed.title) {
-          navigate(`/demo/paper${buildPaperRefQuery(parsed)}`);
-        }
-      }} />
 
       {error ? <div className="cp-error">{error}</div> : null}
 
@@ -231,6 +269,9 @@ export function DemoPaperPage() {
                 <button className="cp-search-button" onClick={openGraphPage} type="button">
                   查看相关知识图谱
                 </button>
+                {resolvedPaper ? (
+                  <BookmarkButton paperId={resolvedPaper.id} />
+                ) : null}
                 {resolvedPaper.sourceUrl ? (
                   <button
                     className="cp-open-link"
@@ -247,7 +288,7 @@ export function DemoPaperPage() {
                     onClick={handleCopyCitation}
                     type="button"
                   >
-                    复制引用 ▾
+                    复制引用
                   </button>
                   <select
                     className="citation-format-select"
@@ -274,6 +315,7 @@ export function DemoPaperPage() {
           papers={candidatePapers}
           selectedPaperId={resolvedPaper?.id}
           onSelectPaper={handleSelectCandidate}
+          onComparePaper={handleCompareCandidate}
           emptyMessage={
             hasInputRef
               ? "当前没有更多相似题目候选。"

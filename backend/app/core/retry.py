@@ -20,14 +20,16 @@ def _is_transient(exc: BaseException) -> bool:
     if isinstance(exc, httpx.TimeoutException):
         return True
     if isinstance(exc, httpx.HTTPStatusError):
-        return exc.response.status_code >= 500
+        # 429 rate limit should be retried (will resolve with backoff)
+        # 5xx errors should be retried (server-side issues)
+        return exc.response.status_code >= 500 or exc.response.status_code == 429
     # Provider errors wrapping httpx errors are also retryable
     if isinstance(exc, RuntimeError):
         cause = exc.__cause__
         if isinstance(cause, httpx.TimeoutException):
             return True
         if isinstance(cause, httpx.HTTPStatusError):
-            return cause.response.status_code >= 500
+            return cause.response.status_code >= 500 or cause.response.status_code == 429
     return False
 
 

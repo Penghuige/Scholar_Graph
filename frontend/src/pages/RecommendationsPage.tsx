@@ -3,6 +3,10 @@ import { useNavigate } from "react-router-dom";
 import { getRecommendations } from "../api/client";
 import type { RecommendationItem } from "../types";
 
+function navigateToCompare(navigate: (path: string) => void, paperB: string) {
+  navigate(`/demo/compare?paperB=${encodeURIComponent(paperB)}`);
+}
+
 export default function RecommendationsPage() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
@@ -80,16 +84,18 @@ export default function RecommendationsPage() {
           <article
             key={item.paper.id}
             className="cp-recommend-card"
-            onClick={() => navigate(`/demo/paper?paper_id=${item.paper.id}`)}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                navigate(`/demo/paper?paper_id=${item.paper.id}`);
-              }
-            }}
           >
-            <h2 className="cp-card-title">{item.paper.title}</h2>
+            <div className="cp-card-header">
+              <h2 className="cp-card-title">{item.paper.title}</h2>
+              <button
+                className="cp-card-compare"
+                onClick={(e) => { e.stopPropagation(); navigateToCompare(navigate, item.paper.id); }}
+                type="button"
+                title="对比"
+              >
+                ⚖
+              </button>
+            </div>
             <div className="cp-card-meta">
               {item.paper.authors.slice(0, 3).join(", ")}
               {item.paper.authors.length > 3 && " 等"}
@@ -109,6 +115,17 @@ export default function RecommendationsPage() {
               </div>
               <span className="cp-similarity-value">{Math.round(item.similarity * 100)}%</span>
             </div>
+            <div
+              className="cp-card-overlay"
+              onClick={() => navigate(`/demo/paper?paper_id=${item.paper.id}`)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  navigate(`/demo/paper?paper_id=${item.paper.id}`);
+                }
+              }}
+            />
           </article>
         ))}
       </div>
