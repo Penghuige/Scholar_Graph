@@ -1,0 +1,56 @@
+# Git
+.git
+.gitignore
+
+# Python
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info
+.eggs
+*.egg
+.pytest_cache
+.mypy_cache
+.venv
+venv
+env/
+ENV/
+
+# Node
+node_modules
+npm-debug.log
+yarn-error.log
+.pnpm-debug.log
+.vite
+dist
+
+# IDE
+.idea
+.vscode
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Project-specific
+.claude
+.planning
+docs
+scripts
+*.cmd
+*.ps1
+.data
+.cache
+backend/.data
+backend/.cache
+frontend/dist
+
+# Tests
+tests/
+test/
+coverage/
